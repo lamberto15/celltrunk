@@ -1,0 +1,11 @@
+[Unit]
+Description=Network namespace for celltrunk
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/celltrunk-netns-up.sh
+
+[Install]
+WantedBy=multi-user.target

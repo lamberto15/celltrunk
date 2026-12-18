@@ -1,0 +1,29 @@
+# celltrunk as a system service.
+#
+# PipeWire and the session D-Bus belong to the user the phone is paired with, so the
+# service runs as that user. Set User= and Group= to it, and put its UID in the two
+# /run/user paths. `loginctl enable-linger <user>` keeps that session running with
+# nobody logged in.
+#
+# Running on the same machine as Kamailio and FreeSWITCH? Also install
+# celltrunk.service.d/netns.conf (see docs/same-host.md).
+
+[Unit]
+Description=celltrunk, a phone used as a SIP trunk
+After=network-online.target bluetooth.target
+Wants=network-online.target bluetooth.target
+
+[Service]
+Type=simple
+User=gateway
+Group=gateway
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=RUST_LOG=info
+ExecStartPre=/usr/local/bin/celltrunk check-config --config /etc/celltrunk/config.toml
+ExecStart=/usr/local/bin/celltrunk run --config /etc/celltrunk/config.toml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+# Builds and tests the Linux-only backends (PipeWire, oFono) from a Mac.
+#
+# From the repository root:
+#   docker build -f deploy/Dockerfile.linux-check .
+
+FROM rust:1-bookworm
+
+WORKDIR /src
+
+COPY Cargo.toml Cargo.lock ./
+COPY config.example.toml ./
+COPY crates ./crates
+
+RUN cargo check --workspace --all-targets
+RUN cargo test --workspace

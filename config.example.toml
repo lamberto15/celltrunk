@@ -1,0 +1,75 @@
+# celltrunk configuration.
+#
+# Copy this to config.local.toml for development (it is git-ignored), or to
+# /etc/celltrunk/config.toml on a server. `celltrunk check-config` validates it.
+
+[sip]
+# The SIP server celltrunk registers with, over UDP.
+registrar_host = "127.0.0.1"
+registrar_port = 5060
+
+# The trunk's credentials on that server.
+register_username = "trunk1"
+register_password = "change-me"
+
+# Registration interval in seconds. Keep it short when there is NAT between
+# celltrunk and the server, so the UDP mapping stays open. The server may raise or
+# cap it (Kamailio's registrar, for one, has min_expires and max_expires).
+register_expires = 60
+
+# Request-URI user of the INVITE sent to the server when the phone rings.
+# Your server routes on it, so make it match an inbound route there.
+inbound_did = "inbound"
+
+# The one UDP socket baresip uses for SIP. Its RTP leaves from the same address.
+# On macOS use the LAN IP or 0.0.0.0: libre ignores 127.0.0.1.
+# On the same machine as Kamailio and FreeSWITCH, see docs/same-host.md.
+local_bind_ip = "0.0.0.0"
+local_sip_port = 5070
+
+# Restricts baresip to one network interface ("en0", "eth0"). Leave empty unless you
+# need it: with the wrong interface baresip fails with "no laddr" on every call.
+net_interface = ""
+
+# baresip's ctrl_tcp socket, which celltrunk drives it through.
+ctrl_tcp_host = "127.0.0.1"
+ctrl_tcp_port = 4444
+
+# When true, celltrunk writes baresip's config and runs baresip as a child process.
+manage_baresip = true
+# Empty means: find it on PATH / in the usual module directories.
+baresip_bin = ""
+baresip_module_path = ""
+baresip_runtime_dir = "./runtime/baresip"
+
+[audio]
+# mock:     a 440 Hz tone out, audio in discarded. No sound card needed.
+# pipewire: the PipeWire loopbacks of deploy/51-celltrunk-sinks.conf:
+#             source = "pipewire,gsm_rx_src"
+#             player = "pipewire,gsm_tx_sink"
+# alsa:     baresip's alsa module.
+# custom:   `source` and `player` passed to baresip as they are.
+mode = "mock"
+source = ""
+player = ""
+
+[cellular]
+# mock:     a fake phone driven over HTTP (see README).
+# pipewire: a phone over Bluetooth HFP through PipeWire 1.4 or later.
+# ofono:    the same through oFono, for older PipeWire. Not yet tested with a phone.
+backend = "mock"
+
+# The phone's Bluetooth address, when more than one phone is paired.
+bluetooth_address = ""
+
+# oFono only: the modem's D-Bus path, if it should not be found from the address.
+ofono_modem_path = ""
+
+# mock only: where the HTTP control API listens.
+mock_http_bind = "127.0.0.1:8088"
+
+[gateway]
+# How long to wait for both sides to confirm a hangup before forcing it.
+hangup_timeout_secs = 5
+baresip_reconnect_initial_ms = 500
+baresip_reconnect_max_ms = 10000
