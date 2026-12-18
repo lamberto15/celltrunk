@@ -15,6 +15,11 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # zbus 6 changed the D-Bus API the phone backends use; migrating needs a
+      # test with a real phone, so it is done by hand, not by a bot.
+      - dependency-name: zbus
+        update-types: ["version-update:semver-major"]
     groups:
       cargo:
         patterns: ["*"]
