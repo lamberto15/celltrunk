@@ -26,7 +26,7 @@ sockets, and those do not belong to a network namespace.
 `10.200.0.0/24` on the bridge `br-celltrunk`, at `10.200.0.2`:
 
 ```sh
-docker compose -f compose.yaml -f compose.same-host.yaml up -d --build
+docker compose -f compose.yaml -f compose.same-host.yaml up -d
 ```
 
 Traffic from the container to the host's own address is not masqueraded, so

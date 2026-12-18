@@ -4,8 +4,9 @@
 # (`id -u`). Change all three if yours differs.
 services:
   celltrunk:
-    build: .
-    image: celltrunk
+    # Published from this repository. To use your own build instead:
+    #   docker build -t ghcr.io/lamberto15/celltrunk:latest .
+    image: ghcr.io/lamberto15/celltrunk:latest
     restart: unless-stopped
     user: "1000:1000"
     network_mode: host

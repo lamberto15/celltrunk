@@ -66,9 +66,10 @@ their call audio to the same loopbacks. Disconnect the one you are not using
 
 ## 3. Run celltrunk in Docker
 
-The image holds celltrunk and baresip 4.14 with its PipeWire module. Bluetooth and
-PipeWire stay on the host; the container reaches them through your user's
-`/run/user/<uid>` directory and runs as you.
+The image, `ghcr.io/lamberto15/celltrunk`, holds celltrunk and baresip 4.14 with
+its PipeWire module, for amd64 and arm64. Bluetooth and PipeWire stay on the host;
+the container reaches them through your user's `/run/user/<uid>` directory and
+runs as you.
 
 ```sh
 git clone https://github.com/lamberto15/celltrunk.git && cd celltrunk
@@ -97,7 +98,7 @@ bluetooth_address = "XX:XX:XX:XX:XX:XX"
 three 1000s in it. Then:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 docker compose logs -f
 ```
 
@@ -107,13 +108,15 @@ second compose file instead, which gives celltrunk an address of its own (see
 [same-host.md](same-host.md)):
 
 ```sh
-docker compose -f compose.yaml -f compose.same-host.yaml up -d --build
+docker compose -f compose.yaml -f compose.same-host.yaml up -d
 ```
 
 On start you should see the phone found (`/org/pipewire/Telephony/ag1`), baresip
 connected to PipeWire, and a `Registered` line for your trunk.
 
-The Docker image has been built and started, but not yet used for a real call. The
+Tags: `latest` is the newest release, `main` the newest commit, and each release
+also has its version (`0.1.0`). The Docker image has been built and started, but not
+yet used for a real call. The
 install below, without Docker, is the one calls have been made through.
 
 ## 3b. Or run it without Docker
