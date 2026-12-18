@@ -20,7 +20,25 @@ In its own namespace, celltrunk's SIP, RTP and SDP all use one address,
 `10.200.0.2`. PipeWire and D-Bus still work from inside it, because they are Unix
 sockets, and those do not belong to a network namespace.
 
-## Setting it up
+## With Docker
+
+`compose.same-host.yaml` puts the container on a Docker network of its own,
+`10.200.0.0/24` on the bridge `br-celltrunk`, at `10.200.0.2`:
+
+```sh
+docker compose -f compose.yaml -f compose.same-host.yaml up -d --build
+```
+
+Traffic from the container to the host's own address is not masqueraded, so
+Kamailio sees it come from `10.200.0.2`. If the host has a firewall, let it in:
+
+```sh
+sudo ufw allow in on br-celltrunk from 10.200.0.2 to <server-ip>
+```
+
+This has not been tried with a real call yet; the setup below has.
+
+## Without Docker
 
 ```sh
 sudo install -m 0755 deploy/celltrunk-netns-up.sh /usr/local/sbin/
@@ -40,7 +58,7 @@ sudo ufw allow in on veth-ct-host from 10.200.0.2 to <server-ip>
 sudo ip netns exec celltrunk ping -c 1 <server-ip>
 ```
 
-In the config:
+## The config, either way
 
 ```toml
 [sip]
@@ -49,6 +67,5 @@ local_bind_ip = "10.200.0.2"
 net_interface = ""
 ```
 
-Then restart celltrunk. In Kamailio the trunk should now register from
-`10.200.0.2:5070`, and `ip netns exec celltrunk ss -ulpn` should show baresip on
-that port.
+Restart celltrunk. In Kamailio the trunk should now register from
+`10.200.0.2:5070`.

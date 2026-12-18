@@ -9,6 +9,7 @@ use cellular_mock::MockCellularBackend;
 use clap::{Parser, Subcommand};
 use config::{non_empty, CellularBackendKind, GatewayConfig};
 use gateway_core::{CellularBackend, GatewayEngine};
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -54,6 +55,7 @@ async fn main() -> Result<()> {
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
+        .with_ansi(std::io::stdout().is_terminal())
         .init();
 
     let cli = Cli::parse();

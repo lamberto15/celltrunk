@@ -1,0 +1,17 @@
+# Add this file when Kamailio and FreeSWITCH run on the same machine:
+#   docker compose -f compose.yaml -f compose.same-host.yaml up -d
+# celltrunk then gets an address of its own, 10.200.0.2. See docs/same-host.md.
+services:
+  celltrunk:
+    network_mode: !reset null
+    networks:
+      celltrunk:
+        ipv4_address: 10.200.0.2
+
+networks:
+  celltrunk:
+    driver_opts:
+      com.docker.network.bridge.name: br-celltrunk
+    ipam:
+      config:
+        - subnet: 10.200.0.0/24

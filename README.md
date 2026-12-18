@@ -70,8 +70,9 @@ or hang it up with the calls above. `/mock/ringing` makes it alert first.
 ## Run it with a phone
 
 You need a Linux machine with Bluetooth and PipeWire 1.4 or later.
-[docs/linux.md](docs/linux.md) goes through it: packages, building baresip with its
-PipeWire module, pairing the phone, and the systemd service.
+[docs/linux.md](docs/linux.md) goes through it: setting up PipeWire, pairing the
+phone, and running celltrunk, either from the Docker image (which brings its own
+baresip) or built from source as a systemd service.
 
 If celltrunk runs on the same machine as Kamailio and FreeSWITCH, read
 [docs/same-host.md](docs/same-host.md) as well. It has to run in its own network
@@ -96,6 +97,7 @@ namespace there, or hangups and audio go wrong.
 cargo test --workspace     # the baresip end-to-end test does nothing if baresip is not installed
 cargo clippy --workspace --all-targets -- -D warnings
 docker build -f deploy/Dockerfile.linux-check .   # the Linux-only backends, from a Mac
+docker build -t celltrunk .                       # the image
 ```
 
 The crates:

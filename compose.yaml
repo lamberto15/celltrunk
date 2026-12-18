@@ -1,0 +1,19 @@
+# celltrunk on the machine the phone is paired with. See docs/linux.md.
+#
+# 1000 below is the UID of the user who paired the phone and runs PipeWire
+# (`id -u`). Change all three if yours differs.
+services:
+  celltrunk:
+    build: .
+    image: celltrunk
+    restart: unless-stopped
+    user: "1000:1000"
+    network_mode: host
+    environment:
+      XDG_RUNTIME_DIR: /run/user/1000
+      DBUS_SESSION_BUS_ADDRESS: unix:path=/run/user/1000/bus
+      RUST_LOG: info
+    volumes:
+      - ./config.toml:/etc/celltrunk/config.toml:ro
+      # The whole directory, not the sockets: PipeWire recreates its socket on restart.
+      - /run/user/1000:/run/user/1000

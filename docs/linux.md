@@ -33,28 +33,7 @@ If PipeWire is older than 1.4 (Ubuntu 24.04 ships 1.0), the script installs oFon
 instead and you set `backend = "ofono"`. That backend has not been tested with a
 phone yet.
 
-## 2. baresip with the PipeWire module
-
-Ubuntu's baresip package is old (1.1.0) and has no PipeWire module, so build
-libre and baresip from source:
-
-```sh
-sudo apt-get install -y build-essential cmake git pkg-config libssl-dev zlib1g-dev libpipewire-0.3-dev
-
-git clone --branch v4.14.0 --depth 1 https://github.com/baresip/re.git
-cmake -B re/build re -DCMAKE_BUILD_TYPE=Release
-cmake --build re/build -j"$(nproc)" && sudo cmake --install re/build
-
-git clone --branch v4.14.0 --depth 1 https://github.com/baresip/baresip.git
-cmake -B baresip/build baresip -DCMAKE_BUILD_TYPE=Release \
-  -DMODULES="account;menu;ctrl_tcp;g711;uuid;pipewire;auresamp;ausine;aufile"
-cmake --build baresip/build -j"$(nproc)" && sudo cmake --install baresip/build
-sudo ldconfig
-
-ls /usr/local/lib/baresip/modules/pipewire.so   # should exist
-```
-
-## 3. Pair the phone
+## 2. Pair the phone
 
 ```sh
 bluetoothctl
@@ -85,23 +64,23 @@ nodes under Filters.
 their call audio to the same loopbacks. Disconnect the one you are not using
 (`bluetoothctl disconnect ...`), or give each its own USB Bluetooth adapter.
 
-## 4. Install celltrunk
+## 3. Run celltrunk in Docker
+
+The image holds celltrunk and baresip 4.14 with its PipeWire module. Bluetooth and
+PipeWire stay on the host; the container reaches them through your user's
+`/run/user/<uid>` directory and runs as you.
 
 ```sh
-cargo build --release
-sudo install -m 0755 target/release/celltrunk /usr/local/bin/
-sudo install -d -o $USER -g $USER /etc/celltrunk /var/lib/celltrunk/baresip
-cp config.example.toml /etc/celltrunk/config.toml
-chmod 600 /etc/celltrunk/config.toml
+git clone https://github.com/lamberto15/celltrunk.git && cd celltrunk
+cp config.example.toml config.toml
+chmod 600 config.toml
 ```
 
-In `/etc/celltrunk/config.toml`, besides the server address and credentials:
+In `config.toml`, besides the server address and credentials:
 
 ```toml
 [sip]
 local_bind_ip = "192.168.1.50"      # this machine's address facing the server
-baresip_bin = "/usr/local/bin/baresip"
-baresip_module_path = "/usr/local/lib/baresip/modules"
 baresip_runtime_dir = "/var/lib/celltrunk/baresip"
 
 [audio]
@@ -114,9 +93,57 @@ backend = "pipewire"
 bluetooth_address = "XX:XX:XX:XX:XX:XX"
 ```
 
-Check it with `celltrunk check-config --config /etc/celltrunk/config.toml`.
+`compose.yaml` assumes your UID is 1000 (`id -u` says). If it is not, change the
+three 1000s in it. Then:
 
-## 5. The service
+```sh
+docker compose up -d --build
+docker compose logs -f
+```
+
+The container uses the host's network, so SIP and RTP leave from the host's own
+address. If Kamailio and FreeSWITCH run on this same machine, start it with the
+second compose file instead, which gives celltrunk an address of its own (see
+[same-host.md](same-host.md)):
+
+```sh
+docker compose -f compose.yaml -f compose.same-host.yaml up -d --build
+```
+
+On start you should see the phone found (`/org/pipewire/Telephony/ag1`), baresip
+connected to PipeWire, and a `Registered` line for your trunk.
+
+The Docker image has been built and started, but not yet used for a real call. The
+install below, without Docker, is the one calls have been made through.
+
+## 3b. Or run it without Docker
+
+Ubuntu's baresip package is old (1.1.0) and has no PipeWire module, so build libre
+and baresip from source, then celltrunk:
+
+```sh
+sudo apt-get install -y build-essential cmake git pkg-config libssl-dev zlib1g-dev libpipewire-0.3-dev
+
+git clone --branch v4.14.0 --depth 1 https://github.com/baresip/re.git
+cmake -B re/build re -DCMAKE_BUILD_TYPE=Release
+cmake --build re/build -j"$(nproc)" && sudo cmake --install re/build
+
+git clone --branch v4.14.0 --depth 1 https://github.com/baresip/baresip.git
+cmake -B baresip/build baresip -DCMAKE_BUILD_TYPE=Release \
+  -DMODULES="account;menu;ctrl_tcp;g711;uuid;pipewire;auresamp;ausine;aufile"
+cmake --build baresip/build -j"$(nproc)" && sudo cmake --install baresip/build
+sudo ldconfig
+
+cargo build --release
+sudo install -m 0755 target/release/celltrunk /usr/local/bin/
+sudo install -d -o $USER -g $USER /etc/celltrunk /var/lib/celltrunk/baresip
+cp config.example.toml /etc/celltrunk/config.toml
+chmod 600 /etc/celltrunk/config.toml
+```
+
+Edit `/etc/celltrunk/config.toml` as in the Docker section, check it with
+`celltrunk check-config --config /etc/celltrunk/config.toml`, and install the
+service:
 
 ```sh
 sudo cp deploy/celltrunk.service /etc/systemd/system/
@@ -124,9 +151,6 @@ sudo systemctl edit --full celltrunk   # set User=, Group= and the UID in the /r
 sudo systemctl enable --now celltrunk
 journalctl -u celltrunk -f
 ```
-
-On start you should see the phone found (`/org/pipewire/Telephony/ag1`),
-`pipewire: connected to pipewire`, and a `Registered` line for your trunk.
 
 ## When something is wrong
 
